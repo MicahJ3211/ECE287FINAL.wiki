@@ -101,7 +101,8 @@ There are four distinct sections to the FSM:
 3. Dealer's Turn
 4. Who Won
 
-Starting and Initialization: This section of the FSM included a START that looked for a KEY input to start the shuffle and another KEY input to start the game.
+### Starting and Initialization: 
+This section of the FSM included a START that looked for a KEY input to start the shuffle and another KEY input to start the game.
 
 ```mermaid
 graph TD;
@@ -114,6 +115,8 @@ START_SHUFF/WAIT_SHUFF_DONE --> START_GAME/WAIT_START_GAME;
 3. START_SHUFF/WAIT_SHUFF_DONE enable the shuffle_deck_v2.v to start the shuffle process and waits for it to be done before going into START_GAME.
 4. START_GAME/WAIT_START_GAME waits for KEY[2] to officially start the game with the player section of the FSM.
 
+### Player's Turn and Dealer's Turn: 
+This is the part of the state machine that details the players turn every round. It gives the player two cards at the beginning and then allows them to hit or stand and checks if they busted or not.
 Important registers for Player's Turn and Dealer's Turn: 
 ```
 reg [4:0] playerT; // keeps track of total value in a single round
@@ -127,8 +130,6 @@ reg [29:0] dealerHand;// keeps track of the last five cards for the VGA and debu
 playerHand <= {playerHand[23:0], current_card};
 
 ```
-Player's Turn and Dealer's Turn: This is the part of the state machine that details the players turn every round. It gives the player two cards at the beginning and then allows them to hit or stand and checks if they busted or not.
-
 
 Here is the general diagram of this FSM for Player and Dealer(ignoring the asset_controller states for both dealer having some big differences described below):
 ```mermaid
@@ -156,9 +157,11 @@ IS_ACE/WAIT_ACE_CHOICE --> IS_PBUST;
 4.IS_PBUST checks if value is over 21. If it is over 21, it goes to either DEALER_GET for player or IS_WIN for dealer signifying the end of their turn. Otherwise, it goes to INC_INDEX.
 5. INC_INDEX adds 1 the memory index to allow the next loop to read the next card from memory. Then it loops to DEAL_STEP_MID for the next card choice.
 
-Who Won: The section is a very small section. IS_WIN checks if someone has reached 5 point/chips, sets all registers back to zero except for the points, and compares the total values of the dealer and the player and add to the registers playerP or dealerP based on which one is the higher score. If one has reached five points, then IS_FINAL turns a done on stating someone won. 
+### Who Won: 
+The section is a very small section. IS_WIN checks if someone has reached 5 point/chips, sets all registers back to zero except for the points, and compares the total values of the dealer and the player and add to the registers playerP or dealerP based on which one is the higher score. If one has reached five points, then IS_FINAL turns a done on stating someone won. 
 
-The Debug Section: The debugger section is controlled by the left four switches on the FPGA. Here is a table of the different combinations of switches and what they show.
+### The Debug Section: 
+The debugger section is controlled by the left four switches on the FPGA. Here is a table of the different combinations of switches and what they show.
 
 |SW[9:6] |Value Shown|
 | -----  | ----------|
