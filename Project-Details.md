@@ -114,8 +114,19 @@ START_SHUFF/WAIT_SHUFF_DONE --> START_GAME/WAIT_START_GAME;
 3. START_SHUFF/WAIT_SHUFF_DONE enable the shuffle_deck_v2.v to start the shuffle process and waits for it to be done before going into START_GAME.
 4. START_GAME/WAIT_START_GAME waits for KEY[2] to officially start the game with the player section of the FSM.
 
+Important registers for Player's Turn and Dealer's Turn: 
+```
+reg [4:0] playerT; // keeps track of total value in a single round
+reg [4:0] playerP;// keeps track of how many wins (based on our changed rules)
+reg [29:0] playerHand;// keeps track of the last five cards for the VGA and debugging
 
-Players Turn: This is the part of the state machine that details the players turn every round. It gaves the player two cards at the beginning and then allows them to hit or stand and checks if they busted or not.
+//playerHand does this by storing the 6-bits at the 6 least significant bit and pushing everything down.
+
+playerHand <= {playerHand[23:0], current_card};
+
+```
+Player's Turn: This is the part of the state machine that details the players turn every round. It gaves the player two cards at the beginning and then allows them to hit or stand and checks if they busted or not.
+
 
 Here is the general diagram of this FSM(ignoring the asset_controller states):
 ```mermaid
@@ -136,6 +147,8 @@ IS_PBUST --> INC_INDEX/INC_INDEX_BUFF;
 INC_INDEX/INC_INDEX_BUFF --> DEAL_STEP_MID;
 IS_ACE/WAIT_ACE_CHOICE --> IS_PBUST; 
 ```
+1. The top of the diagram set two cards putting them into playerHand and added their values to player total (playerT).
+2. CHOOSE is a pivotal state. It waits for the user to choose hit or stand. If stand is chosen it goes directly into 
 
 
  
