@@ -117,11 +117,9 @@ START_SHUFF/WAIT_SHUFF_DONE --> START_GAME/WAIT_START_GAME;
 Important registers for Player's Turn and Dealer's Turn: 
 ```
 reg [4:0] playerT; // keeps track of total value in a single round
-reg [4:0] playerP;// keeps track of how many wins (based on our changed rules)
 reg [29:0] playerHand;// keeps track of the last five cards for the VGA and debugging
 
 reg [4:0] dealerT; // keeps track of total value in a single round
-reg [4:0] dealerP;// keeps track of how many wins (based on our changed rules)
 reg [29:0] dealerHand;// keeps track of the last five cards for the VGA and debugging
 
 //playerHand and dealerHand does this by storing the 6-bits at the 6 least significant bit and pushing everything down.
@@ -129,7 +127,7 @@ reg [29:0] dealerHand;// keeps track of the last five cards for the VGA and debu
 playerHand <= {playerHand[23:0], current_card};
 
 ```
-Player's Turn and Dealer's Turn: This is the part of the state machine that details the players turn every round. It gaves the player two cards at the beginning and then allows them to hit or stand and checks if they busted or not.
+Player's Turn and Dealer's Turn: This is the part of the state machine that details the players turn every round. It gives the player two cards at the beginning and then allows them to hit or stand and checks if they busted or not.
 
 
 Here is the general diagram of this FSM for Player and Dealer(ignoring the asset_controller states for both dealer having some big differences described below):
@@ -152,11 +150,34 @@ INC_INDEX/INC_INDEX_BUFF --> DEAL_STEP_MID;
 IS_ACE/WAIT_ACE_CHOICE --> IS_PBUST; 
 ```
 1. The top of the diagram set two cards putting them into playerHand and added their values to player total (playerT). This is not in Dealer section. 
-2. CHOOSE is a pivotal state. It waits for the user to choose hit or stand. If stand is chosen it goes directly into. In Dealer section, the dealer chooses to hit or stand based on if they are over 17 in dealerT or not like in the official rules. If the player or dealer choose to stand their turn is over and in the players case it goes to the start of dealer's turn, DEALER_GET, and in the dealer's case it goes to check who won the round. If either hit the next card is added to their total and visually revealed to the user, DISPLAY_CARD. 
-3. In DISPLAY_CARD, if it is an ace user can choose the value 11 or 1. The dealers implementation of this is not finished. Otherwise, it goes to ADD_TOTAL for user and dealer. 
+2. CHOOSE is a pivotal state. It waits for the user to choose hit (KEY[2]) or stand (KEY[1]). If stand is chosen it goes directly into. In Dealer section, the dealer chooses to hit or stand based on if they are over 17 in dealerT or not like in the official rules. If the player or dealer choose to stand their turn is over and in the players case it goes to the start of dealer's turn, DEALER_GET, and in the dealer's case it goes to check who won the round. If either hit the next card is added to their total and visually revealed to the user, DISPLAY_CARD. 
+3. In DISPLAY_CARD, if it is an ace user can choose the value 11 (KEY[2]) or 1(KEY[1]). The dealers implementation of this is not finished. Otherwise, it goes to ADD_TOTAL for user and dealer. 
 4. ADD_TOTAL adds the value of card to playerT and then goes to IS_PBUST.
 4.IS_PBUST checks if value is over 21. If it is over 21, it goes to either DEALER_GET for player or IS_WIN for dealer signifying the end of their turn. Otherwise, it goes to INC_INDEX.
-5. INC_INDEX adds 1 the memory index to allow the next loop to read the next card from memory. Then it loops to DEAL_STEP_MID for the next card choice. 
+5. INC_INDEX adds 1 the memory index to allow the next loop to read the next card from memory. Then it loops to DEAL_STEP_MID for the next card choice.
+
+Who Won: The section is a very small section. IS_WIN checks if someone has reached 5 point/chips, sets all registers back to zero except for the points, and compares the total values of the dealer and the player and add to the registers playerP or dealerP based on which one is the higher score. If one has reached five points, then IS_FINAL turns a done on stating someone won. 
+
+The Debug Section: The debugger section is controlled by the left four switches on the FPGA. Here is a table of the different combinations of switches and what they show.
+
+|SW[9:6] |Value Shown|
+| -----  | ----------|
+|0000    |playerT    |
+|0001    |dealerT    |
+|0010    |playerHand's fifth card value   |
+|0011    |playerHand's fourth card value  |
+|0100    |playerHand's third card value   | 
+|0101    |playerHand's second card value  |
+|0110    |playerHand's first card value   | 
+|1000    |playerT                         |
+|1001    |dealerT                         |
+|1010    |dealerHand's fifth card value   |
+|1011    |dealerHand's fourth card value  |
+|1100    |dealerHand's third card value   |  
+|1101    |dealerHand's second card value  | 
+|1110    |dealerHand's first card value   |
+
+
 
 
 
