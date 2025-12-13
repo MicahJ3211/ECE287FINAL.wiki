@@ -14,7 +14,20 @@ The file asset_controller uses a series of enables and the inputs asset_assign, 
 ### black_jack.v
 The file is the top file and acts as a bridge between the asset_controller and the vga_frame_driver. The file uses player_hand_size, dealer_hand_size, player_chip_size, dealer_chip_size, and different enables for the assets to feed the correct information into the asset_controller and send what it outputs to the vga_frame_driver. Additionally, it includes the FSM for the logic of the game. 
 
-# The implementation of memory
+# The Implementation of Memory
+## black_jack_deck.mif
+The mif file black_jack_deck establishes the deck in order. We used 6 bit buses to describe each card where two most significant bits in the front were the suits and the four least significant bits were the number value. 
+
+Card Bits:
+```
+19_10 = 010011_2 
+
+| 01 | 0011 |
+|suit|number|
+|club|   3  |
+```
+Here is a table of the binary values of 
+
 
 
 
