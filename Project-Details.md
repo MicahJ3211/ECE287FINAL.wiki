@@ -19,12 +19,9 @@ graph TD;
 
 SPAWN_CARD_BUFF --> SPAWN_CARD;
 SPAWN_CARD --> SPAWN_SUIT_BUFF;
-SPAWN_CARD --> SPAWN_CARD;
 SPAWN_SUIT_BUFF --> SPAWN_SUIT;	
 SPAWN_SUIT --> SPAWN_NUM_BUFF;
-SPAWN_SUIT --> SPAWN_SUIT;
 SPAWN_NUM_BUFF --> SPAWN_NUM;
-SPAWN_NUM --> SPAWN_NUM;
 ```
 The eight states each have a buffer and the element that it is meant to trigger the asset_controller.v to start the display process. The SPAWN_ELEMENT turns the start signal on telling the asset_controller to start the process. The buffer turns on the specific element enable to communicate what needs displayed and turns off the start from the previous asset display so that it can reset and prepare for the next instruction. 
 
@@ -58,7 +55,6 @@ graph TD;
 START --> SEED_ENTER;
 SEED_ENTER --> WAIT_EN;
 WAIT_EN --> ASSIGN_ZERO_CARD;
-WAIT_EN --> WAIT_EN;
 ASSIGN_ZERO_CARD --> RAND_IND;
 RAND_IND --> RAND_IND_CHECK;
 RAND_IND_CHECK --> SET_INDEX;
@@ -69,7 +65,6 @@ SET_IND_ZERO --> REASSIGN_ZERO_MEM;
 REASSIGN_ZERO_MEM --> INC;
 INC --> DONE;
 INC --> ASSIGN_ZERO_CARD;
-DONE --> DONE;
 ```
 1. START sets everything back to zero and immediately goes into SEED_ENTER.
 
@@ -123,9 +118,24 @@ START_SHUFF/WAIT_SHUFF_DONE --> START_GAME/WAIT_START_GAME;
 Players Turn: This is the part of the state machine that details the players turn every round. It gaves the player two cards at the beginning and then allows them to hit or stand and checks if they busted or not.
 
 Here is the general diagram of this FSM(ignoring the asset_controller states):
+```mermaid
+graph TD;
+
+DEAL_STEP_FIRST_CARD/DEAL_STEP_FIRST_CARD_BUFF
+DEAL_STEP_SECOND_CARD/DEAL_STEP_SECOND_CARD_BUFF/DEAL_STEP_SECOND_CARD_SETTLE:
+DEAL_STEP_MID -- > CHOOSE;
+CHOOSE -->  WAIT_PHIT;
+CHOOSE --> WAIT_PSTAND;
+WAIT_PHIT --> DISPLAY_CARD;			
+WAIT_PSTAND --> DEALER_GET;
+DISPLAY_CARD --> IS_ACE;
+DISPLAY_CARD --> ADD_TOTAL;
+ADD_TOTAL --> IS_PBUST;
+IS_PBUST --> DEALER_GET;
+IS_PBUST --> INC_INDEX/INC_INDEX_BUFF;
+INC_INDEX/INC_INDEX_BUFF --> DEAL_STEP_MID;
+IS_ACE/WAIT_ACE_CHOICE --> IS_PBUST; 
 ```
-
-
 
 
  
