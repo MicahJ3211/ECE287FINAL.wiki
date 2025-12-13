@@ -92,7 +92,7 @@ RAND_IND goes directly into RAND_IND_CHECK without a trigger.
 10. INC increments the counter keeping track of the counter. It will cycle back to ASSIGN_ZERO_CARD until it was gone through 10000 rounds and then goes to the DONE state that sends an output to black_jack.v to continue. 
 # Implementation of Game Logic
 ## black_jack.v (The Logic Aspect)
-black_jack.v had the meat of the game itself with a long FSM that went through the whole game loop. 
+black_jack.v had the meat of the game itself with a long FSM that went through the whole game loop. There are some changes to the official rules of Blackjack. Betting is not in our game. Instead we replaced it with a point system represented by chips. Whoever reaches five chips wins the game. Additionally, due to not finishing the project, many special cases are missing as well. 
 
 There are four distinct sections to the FSM:
 
@@ -120,15 +120,19 @@ reg [4:0] playerT; // keeps track of total value in a single round
 reg [4:0] playerP;// keeps track of how many wins (based on our changed rules)
 reg [29:0] playerHand;// keeps track of the last five cards for the VGA and debugging
 
-//playerHand does this by storing the 6-bits at the 6 least significant bit and pushing everything down.
+reg [4:0] dealerT; // keeps track of total value in a single round
+reg [4:0] dealerP;// keeps track of how many wins (based on our changed rules)
+reg [29:0] dealerHand;// keeps track of the last five cards for the VGA and debugging
+
+//playerHand and dealerHand does this by storing the 6-bits at the 6 least significant bit and pushing everything down.
 
 playerHand <= {playerHand[23:0], current_card};
 
 ```
-Player's Turn: This is the part of the state machine that details the players turn every round. It gaves the player two cards at the beginning and then allows them to hit or stand and checks if they busted or not.
+Player's Turn and Dealer's Turn: This is the part of the state machine that details the players turn every round. It gaves the player two cards at the beginning and then allows them to hit or stand and checks if they busted or not.
 
 
-Here is the general diagram of this FSM(ignoring the asset_controller states):
+Here is the general diagram of this FSM for Player and Dealer(ignoring the asset_controller states for both dealer having some big differences described below):
 ```mermaid
 graph TD;
 
@@ -147,8 +151,14 @@ IS_PBUST --> INC_INDEX/INC_INDEX_BUFF;
 INC_INDEX/INC_INDEX_BUFF --> DEAL_STEP_MID;
 IS_ACE/WAIT_ACE_CHOICE --> IS_PBUST; 
 ```
-1. The top of the diagram set two cards putting them into playerHand and added their values to player total (playerT).
-2. CHOOSE is a pivotal state. It waits for the user to choose hit or stand. If stand is chosen it goes directly into 
+1. The top of the diagram set two cards putting them into playerHand and added their values to player total (playerT). This is not in Dealer section. 
+2. CHOOSE is a pivotal state. It waits for the user to choose hit or stand. If stand is chosen it goes directly into. In Dealer section, the dealer chooses to hit or stand based on if they are over 17 in dealerT or not like in the official rules. If the player or dealer choose to stand their turn is over and in the players case it goes to the start of dealer's turn, DEALER_GET, and in the dealer's case it goes to check who won the round. If either hit the next card is added to their total and visually revealed to the user, DISPLAY_CARD. 
+3. In DISPLAY_CARD, if it is an ace user can choose the value 11 or 1. The dealers implementation of this is not finished. Otherwise, it goes to ADD_TOTAL for user and dealer. 
+4. ADD_TOTAL adds the value of card to playerT and then goes to IS_PBUST.
+4.IS_PBUST checks if value is over 21. If it is over 21, it goes to either DEALER_GET for player or IS_WIN for dealer signifying the end of their turn. Otherwise, it goes to INC_INDEX.
+5. INC_INDEX adds 1 the memory index to allow the next loop to read the next card from memory. Then it loops to DEAL_STEP_MID for the next card choice. 
+
+
 
 
  
