@@ -27,7 +27,7 @@ SPAWN_SUIT --> SPAWN_SUIT;
 SPAWN_NUM_BUFF --> SPAWN_NUM;
 SPAWN_NUM --> SPAWN_NUM;
 ```
-The eight states each have a buffer and the element that it is meant to trigger the asset_controller to display. The SPAWN_ELEMENT turns the start signal on telling the asset_controller to start the process. The buffer turns on the specific element enable to communicate what needs displayed and turns off the start from the previous asset display so that it can reset and prepare for the next instruction. 
+The eight states each have a buffer and the element that it is meant to trigger the asset_controller.v to start the display process. The SPAWN_ELEMENT turns the start signal on telling the asset_controller to start the process. The buffer turns on the specific element enable to communicate what needs displayed and turns off the start from the previous asset display so that it can reset and prepare for the next instruction. 
 
 # The Implementation of Memory
 ## black_jack_deck.mif
@@ -73,18 +73,59 @@ INC --> ASSIGN_ZERO_CARD;
 DONE --> DONE;
 ```
 1. START sets everything back to zero and immediately goes into SEED_ENTER.
+
 2. SEED_ENTER reads the inputs of 6 of the ten switches and then goes into WAIT_EN without a trigger.
+
 3. WAIT_EN waits for an enable signal from the black_jack.v file as a trigger to start the shuffle.
+
 4. ASSIGN_ZERO_CARD reads and stores the data from the zero index in the 1-port RAM and then goes into RAND_INT without a trigger.
-5. RAND_INT generates a pseudo random number. We tried some ways of doing this but landed back onto one that was based on linear feedback shift register 
-(LFSR) that shifts the left with some XORs put in to create a feeling of randomness. ASSIGN_ZERO_CARD goes directly into RAND_INT_CHECK without a trigger.
-6. RAND_INT_CHECK checks to make sure that the number generated is higher than 52. If that is the case, then it takes the modulus of the number by 52 to change it to a value in the size. RAND_INT_CHECK goes directly into SET_INDEX without a trigger.
+
+5. RAND_IND generates a pseudo random number. We tried some ways of doing this but landed back onto one that was based on linear feedback shift register 
+(LFSR) that shifts the left with some XORs put in to create a feeling of randomness. 
+```
+rand_ind <= {rand_ind[4], rand_ind[3]^rand_ind[2], rand_ind[2], rand_ind[1]^rand_ind[4], rand_ind[0], rand_ind[5]^rand_ind[0]};
+```
+RAND_IND goes directly into RAND_IND_CHECK without a trigger.
+
+6. RAND_IND_CHECK checks to make sure that the number generated is higher than 52. If that is the case, then it takes the modulus of the number by 52 to change it to a value in the size. RAND_IND_CHECK goes directly into SET_INDEX without a trigger.
+
 7. SET_INDEX sets the index for the memory to the random number. SET_INDEX goes directly into ASSIGN_RAND_CARD without a trigger.
+
 8.ASSIGN_RAND_CARD reads the data and stores it and overwrites that data with the zero-card value. ASSIGN_RAND_CARD goes directly into ASSIGN_RAND_MEM without a trigger.
+
 9. ASSIGN_RAND_MEM is a buffer that goes into SET_IND_ZERO which sets the index back to zero and assigns the value from the random index to zero. ASSIGN_RAND_MEM goes directly into INC without a trigger.
+
 10. INC increments the counter keeping track of the counter. It will cycle back to ASSIGN_ZERO_CARD until it was gone through 10000 rounds and then goes to the DONE state that sends an output to black_jack.v to continue. 
 
 ##black_jack.v (The Logic Aspect)
+black_jack.v had the meat of the game itself with a long FSM that went through the whole game loop. 
+
+There are four distinct sections to the FSM:
+
+1. Starting and Initialization  
+2. Player's Turn
+3. Dealer's Turn
+4. Who Won
+
+Starting and Initialization: This section of the FSM included a START that looked for a KEY input to start the shuffle and another KEY input to start the game.
+
+```mermaid
+graph TD;
+START/WAIT_START --> SEED_ENTER;
+SEED_ENTER --> START_SHUFF/WAIT_SHUFF_DONE;
+START_SHUFF/WAIT_SHUFF_DONE --> START_GAME/WAIT_START_GAME;
+```
+1. START/WAIT_START is the first KEY[2] input to start the FSM and goes to SEED_ENTER.
+2. SEED_ENTER is a state that is a stand in for a different way of inputting the seed. However, it does not do anything in the current code. It goes to START_SHUFF.
+3. START_SHUFF/WAIT_SHUFF_DONE enable the shuffle_deck_v2.v to start the shuffle process and waits for it to be done before going into START_GAME.
+4. START_GAME/WAIT_START_GAME waits for KEY[2] to officially start the game with the player section of the FSM.
+
+
+Players Turn: This is the part of the state machine that details the players turn every round. It gaves the player two cards at the beginning and then allows them to hit or stand and checks if they busted or not.
+
+Here is the general diagram of this FSM(ignoring the asset_controller states):
+```
+
 
 
 
