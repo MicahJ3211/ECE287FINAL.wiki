@@ -26,7 +26,7 @@ In the video linked it starts by flipping all switches to show the states to che
 ## Improvements
 There are a lot of improvements for the game logic. First and foremost, the finite state machine needs really cleaned up. It is way too long and it became very unmanageable. Additionally, getting all the small edge cases to the rules of Blackjack added. We only had the bear bones rules and game loop. Finally, tying it to the shuffle making a way for it to communicate a reshuffle. 
 # Summary of Final Results
-## Result and Reflection
+## Result and Conclusion 
 Overall, the final product was unfinished. We could get the VGA to depict the detailed background and the five cards for the player on the screen with no suits or numbers using Verilog on the FPGA. 
 
 The biggest issue was implementing the VGA into the game logic. We did not do a good job at predicting the difficulty of many of the tasks and how much time it would take. In future projects, we should try to study and understand the specific elements dealt with on our project to get a better idea of how we need to break it down and how much time it will take. Additionally, another challenge was our lack of other sources and trying to build from complete scratch with the exception being the VGA and using very limited amount AI to check for logic errors. 
