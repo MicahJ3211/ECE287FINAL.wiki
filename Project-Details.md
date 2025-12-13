@@ -97,7 +97,7 @@ RAND_IND goes directly into RAND_IND_CHECK without a trigger.
 
 10. INC increments the counter keeping track of the counter. It will cycle back to ASSIGN_ZERO_CARD until it was gone through 10000 rounds and then goes to the DONE state that sends an output to black_jack.v to continue. 
 
-##black_jack.v (The Logic Aspect)
+## black_jack.v (The Logic Aspect)
 black_jack.v had the meat of the game itself with a long FSM that went through the whole game loop. 
 
 There are four distinct sections to the FSM:
