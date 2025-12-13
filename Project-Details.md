@@ -11,12 +11,27 @@ The file vga_frame_driver.v uses the vga_driver.v to write to a RAM slot that is
 ### asset_controller.v
 The file asset_controller uses a series of enables and the inputs asset_assign, and multiple target x’s and y’s to read from the various mif files, and when the signal to start the FSM goes high, it goes pixel by pixel and passes the 24-bit data out of the selected memory into the top-level module to be fed into the vga_frame_driver. The file outputs a done signal for when the module is done passing along the information so that it can communicate with the main file to continue as to not cause issues with overlapping data. 
 
-### black_jack.v
-The file is the top file and acts as a bridge between the asset_controller and the vga_frame_driver. The file uses player_hand_size, dealer_hand_size, player_chip_size, dealer_chip_size, and different enables for the assets to feed the correct information into the asset_controller and send what it outputs to the vga_frame_driver. Additionally, it includes the FSM for the logic of the game. 
+### black_jack.v (The VGA Aspect)
+The file is the top file and acts as a bridge between the asset_controller and the vga_frame_driver. The file uses player_hand_size, dealer_hand_size, player_chip_size, dealer_chip_size, and different enables for the assets to feed the correct information into the asset_controller and send what it outputs to the vga_frame_driver. Additionally, it includes the FSM for the logic of the game.
+
+In the FSM integrated with the logic states are many instances of states like this: 
+```mermaid
+graph TD;
+
+SPAWN_CARD_BUFF --> SPAWN_CARD;
+SPAWN_CARD --> SPAWN_SUIT_BUFF;
+SPAWN_CARD --> SPAWN_CARD;
+SPAWN_SUIT_BUFF --> SPAWN_SUIT;	
+SPAWN_SUIT --> SPAWN_NUM_BUFF;
+SPAWN_SUIT --> SPAWN_SUIT;
+SPAWN_NUM_BUFF --> SPAWN_NUM;
+SPAWN_NUM --> SPAWN_NUM;
+```
+The eight states each have a buffer and the element that it is meant to trigger the asset_controller to display. The SPAWN_ELEMENT turns the start signal on telling the asset_controller to start the process. The buffer turns on the specific element enable to communicate what needs displayed and turns off the start from the previous asset display so that it can reset and prepare for the next instruction. 
 
 # The Implementation of Memory
 ## black_jack_deck.mif
-The mif file black_jack_deck establishes the deck in order. We used 6 bit buses to describe each card where two most significant bits in the front were the suits and the four least significant bits were the number value. 
+The mif file black_jack_deck establishes the deck in order. We used 6-bit buses to describe each card where two most significant bits in the front were the suits and the four least significant bits were the number value. 
 
 Card Bits:
 ```
@@ -26,8 +41,54 @@ Card Bits:
 |suit|number|
 |club|   3  |
 ```
-Here is a table of the binary values of 
+Here is a table of the binary values of each suit:
 
+|Binary |Suit    |
+| ----- | ---    |
+|00     |hearts  |
+|01     |clubs   |
+|10     |diamonds|
+|11     |spades  |
+
+## shuffle_deck_v2.v
+The file shuffle_deck_v2.v is our program for taking the data and shuffling it around in the RAM so that there is not just a deck in order. The basic process is that it will pseudo randomly generate an index and then take the card value of that index and put it in the first card address and do the same the other way around. It will run through this process 10000 times. 
+The flow of the FSM looks like this (For the purpose of simplifying the diagram to the main pieces, this diagram is does not depict most buffer states that are needed to allow memory to settle. The diagram also is without the write enable states that allow for the port to write to memory):
+
+```mermaid
+graph TD;
+START --> SEED_ENTER;
+SEED_ENTER --> WAIT_EN;
+WAIT_EN --> ASSIGN_ZERO_CARD;
+WAIT_EN --> WAIT_EN;
+ASSIGN_ZERO_CARD --> RAND_IND;
+RAND_IND --> RAND_IND_CHECK;
+RAND_IND_CHECK --> SET_INDEX;
+SET_INDEX --> ASSIGN_RAND_CARD;
+ASSIGN_RAND_CARD --> ASSIGN_RAND_MEM;
+ASSIGN_RAND_MEM --> SET_IND_ZERO;
+SET_IND_ZERO --> REASSIGN_ZERO_MEM;
+REASSIGN_ZERO_MEM --> INC;
+INC --> DONE;
+INC --> ASSIGN_ZERO_CARD;
+DONE --> DONE;
+```
+1. START sets everything back to zero and immediately goes into SEED_ENTER.
+2. SEED_ENTER reads the inputs of 6 of the ten switches and then goes into WAIT_EN without a trigger.
+3. WAIT_EN waits for an enable signal from the black_jack.v file as a trigger to start the shuffle.
+4. ASSIGN_ZERO_CARD reads and stores the data from the zero index in the 1-port RAM and then goes into RAND_INT without a trigger.
+5. RAND_INT generates a pseudo random number. We tried some ways of doing this but landed back onto one that was based on linear feedback shift register 
+(LFSR) that shifts the left with some XORs put in to create a feeling of randomness. ASSIGN_ZERO_CARD goes directly into RAND_INT_CHECK without a trigger.
+6. RAND_INT_CHECK checks to make sure that the number generated is higher than 52. If that is the case, then it takes the modulus of the number by 52 to change it to a value in the size. RAND_INT_CHECK goes directly into SET_INDEX without a trigger.
+7. SET_INDEX sets the index for the memory to the random number. SET_INDEX goes directly into ASSIGN_RAND_CARD without a trigger.
+8.ASSIGN_RAND_CARD reads the data and stores it and overwrites that data with the zero-card value. ASSIGN_RAND_CARD goes directly into ASSIGN_RAND_MEM without a trigger.
+9. ASSIGN_RAND_MEM is a buffer that goes into SET_IND_ZERO which sets the index back to zero and assigns the value from the random index to zero. ASSIGN_RAND_MEM goes directly into INC without a trigger.
+10. INC increments the counter keeping track of the counter. It will cycle back to ASSIGN_ZERO_CARD until it was gone through 10000 rounds and then goes to the DONE state that sends an output to black_jack.v to continue. 
+
+##black_jack.v (The Logic Aspect)
+
+
+
+ 
 
 
 
